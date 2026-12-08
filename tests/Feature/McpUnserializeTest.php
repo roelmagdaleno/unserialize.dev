@@ -76,6 +76,7 @@ test('mcp discovery describes the single safe conversion tool', function () {
                 'idempotentHint' => true,
                 'destructiveHint' => false,
                 'openWorldHint' => false,
+                'title' => 'Convert PHP Serialized Data',
             ],
         ])
         ->and($tool['description'])->toContain('262144 bytes', 'objects convert to their properties', 'not retained')

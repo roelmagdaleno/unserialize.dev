@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Servers;
 
+use App\Mcp\Methods\RecordingInitialize;
 use App\Mcp\Methods\RecordingListTools;
 use App\Mcp\ServerCard;
 use App\Mcp\Tools\ConvertSerializedDataTool;
@@ -75,10 +76,11 @@ class UnserializeServer extends Server
     protected array $prompts = self::PROMPTS;
 
     /**
-     * Replace the package's `tools/list` handler with one that records usage.
+     * Replace the package's `initialize` and `tools/list` handlers with ones that record usage.
      */
     protected function boot(): void
     {
+        $this->addMethod('initialize', RecordingInitialize::class);
         $this->addMethod('tools/list', RecordingListTools::class);
     }
 }

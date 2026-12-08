@@ -15,7 +15,6 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use Laravel\Mcp\Events\SessionInitialized;
 
 it('records one event and one aggregate for a single conversion', function () {
     $this->travelTo('2026-09-15 10:30:00');
@@ -280,12 +279,7 @@ it('records the tool name and http transport on an mcp tool call', function (arr
 ]);
 
 it('records the negotiated protocol version when an mcp session initializes', function () {
-    event(new SessionInitialized(
-        sessionId: 'a5a2ca4a-e0f1-4f66-8e0c-7a9f6f0f8a11',
-        clientInfo: ['name' => 'Claude Code', 'version' => '2.4.1'],
-        protocolVersion: '2025-06-18',
-        clientCapabilities: ['roots' => ['listChanged' => true]],
-    ));
+    initializeMcpSession('2025-06-18');
 
     $event = UsageEvent::query()->sole();
 
@@ -296,30 +290,19 @@ it('records the negotiated protocol version when an mcp session initializes', fu
 });
 
 it('stores nothing that identifies the initializing mcp client', function () {
-    event(new SessionInitialized(
-        sessionId: 'a5a2ca4a-e0f1-4f66-8e0c-7a9f6f0f8a11',
-        clientInfo: ['name' => 'Claude Code', 'version' => '2.4.1'],
-        protocolVersion: '2025-06-18',
-        clientCapabilities: ['roots' => ['listChanged' => true]],
-    ));
+    initializeMcpSession('2025-06-18');
 
     foreach (UsageEvent::query()->sole()->getAttributes() as $value) {
-        expect((string) $value)->not->toContain('a5a2ca4a')
-            ->not->toContain('Claude Code')
+        expect((string) $value)->not->toContain('Claude Code')
             ->not->toContain('2.4.1')
             ->not->toContain('roots');
     }
 });
 
-it('rejects an implausible mcp protocol version instead of storing it', function (?string $protocolVersion) {
-    event(new SessionInitialized(
-        sessionId: 'a5a2ca4a-e0f1-4f66-8e0c-7a9f6f0f8a11',
-        clientInfo: null,
-        protocolVersion: $protocolVersion,
-        clientCapabilities: null,
-    ));
+it('records the version the server negotiated, not the one the client asked for', function (?string $requestedVersion) {
+    initializeMcpSession($requestedVersion);
 
-    expect(UsageEvent::query()->sole()->mcp_protocol_version)->toBeNull();
+    expect(UsageEvent::query()->sole()->mcp_protocol_version)->toBe('2025-11-25');
 })->with([
     'over length' => [str_repeat('9', 21)],
     'not a version token' => ['2025-06-18 <script>'],
@@ -496,3 +479,22 @@ it('copies no legacy output content or uuid beyond the requested url', function 
 
     $this->assertDatabaseCount('usage_events', 0);
 });
+
+/**
+ * Send an MCP `initialize` request that asks for the given protocol version.
+ */
+function initializeMcpSession(?string $protocolVersion): void
+{
+    test()->withHeader('Origin', config('app.url'))
+        ->postJson(route('mcp.unserialize'), [
+            'jsonrpc' => '2.0',
+            'id' => 1,
+            'method' => 'initialize',
+            'params' => array_filter([
+                'protocolVersion' => $protocolVersion,
+                'capabilities' => ['roots' => ['listChanged' => true]],
+                'clientInfo' => ['name' => 'Claude Code', 'version' => '2.4.1'],
+            ], fn (mixed $value): bool => $value !== null),
+        ], ['Accept' => 'application/json, text/event-stream'])
+        ->assertOk();
+}

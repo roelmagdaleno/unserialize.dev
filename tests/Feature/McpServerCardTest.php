@@ -2,7 +2,6 @@
 
 use App\Mcp\ServerCard;
 use App\Mcp\Servers\UnserializeServer;
-use Laravel\Mcp\Enums\ProtocolVersion;
 
 test('the server card is published at the well-known discovery path', function () {
     $response = $this->get('/.well-known/mcp/server-card.json');
@@ -36,7 +35,7 @@ test('the card points an agent at the streamable http endpoint it can connect to
             'url' => route('mcp.unserialize'),
         ])
         ->and($card['remotes'][0]['supportedProtocolVersions'])
-        ->toEqualCanonicalizing(ProtocolVersion::supported())
+        ->toEqualCanonicalizing(['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26'])
         ->and($card['transport'])->toMatchArray([
             'type' => 'streamable-http',
             'endpoint' => route('mcp.unserialize'),
