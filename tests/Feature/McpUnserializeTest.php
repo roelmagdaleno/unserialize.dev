@@ -76,6 +76,7 @@ test('mcp discovery describes the single safe conversion tool', function () {
                 'idempotentHint' => true,
                 'destructiveHint' => false,
                 'openWorldHint' => false,
+                'title' => 'Convert PHP Serialized Data',
             ],
         ])
         ->and($tool['description'])->toContain('262144 bytes', 'objects convert to their properties', 'not retained')
@@ -114,8 +115,8 @@ test('the mcp transport rejects a cross-origin request', function () {
             'clientInfo' => ['name' => 'test-client', 'version' => '1.0.0'],
         ],
     ])->assertForbidden()
-        ->assertJsonPath('error.code', -32000)
-        ->assertJsonPath('error.message', 'Forbidden origin or host.');
+        ->assertJsonPath('error.code', -32600)
+        ->assertJsonPath('error.message', 'Forbidden: The request origin is not allowed.');
 });
 
 test('the mcp transport rejects a malformed origin with a path', function () {

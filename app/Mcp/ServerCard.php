@@ -79,9 +79,9 @@ class ServerCard
     /**
      * Describe the one HTTP endpoint this server is reachable on.
      *
-     * The advertised protocol versions are the ones the server actually
-     * accepts during initialization, so a client can pick a compatible version
-     * before connecting rather than being rejected after.
+     * The advertised protocol versions are every version the server accepts,
+     * through the initialize handshake or through discovery, so a client can
+     * pick a compatible version before connecting rather than being rejected after.
      *
      * @return array<string, mixed>
      */
@@ -90,7 +90,10 @@ class ServerCard
         return [
             'type' => 'streamable-http',
             'url' => route('mcp.unserialize'),
-            'supportedProtocolVersions' => ProtocolVersion::supported(),
+            'supportedProtocolVersions' => array_values(array_unique([
+                ...ProtocolVersion::serverSupported(),
+                ...ProtocolVersion::initializeSupported(),
+            ])),
         ];
     }
 
