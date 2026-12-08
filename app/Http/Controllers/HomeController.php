@@ -16,7 +16,7 @@ class HomeController extends Controller
      * The home page meta description, shared with the route metadata and the
      * structured data so both describe the converter the same way.
      */
-    public const string META_DESCRIPTION = 'Paste PHP serialized data and get readable JSON. If it fails with an error at offset, see the broken byte and how to fix it. Nothing is stored.';
+    public const string META_DESCRIPTION = 'Unserialize PHP data online and get readable JSON. If unserialize() fails with an error at offset, see the broken byte and how to fix it. Nothing is stored.';
 
     /**
      * The home page Open Graph and Twitter description, shorter than the meta
