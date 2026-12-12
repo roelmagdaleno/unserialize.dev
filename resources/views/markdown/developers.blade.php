@@ -1,6 +1,19 @@
 # API and MCP developer guide
 
-> Unserialize exposes the same stateless conversion behavior through a versioned JSON API and one read-only MCP tool. Both interfaces convert serialized objects to JSON objects of their properties, reject custom-serialized objects and enums, accept at most 262,144 input bytes, and retain neither submitted data nor converted output.
+> Unserialize exposes the same stateless conversion behavior through one read-only MCP tool and a versioned JSON API. Both interfaces convert serialized objects to JSON objects of their properties, reject custom-serialized objects and enums, accept at most 262,144 input bytes, and retain neither submitted data nor converted output.
+
+## Model Context Protocol
+
+Connect a Streamable HTTP MCP client to `{{ url('/mcp/unserialize') }}`. The public endpoint requires no credentials and is separately limited to 10 requests per minute per network address.
+
+Discover and call `convert_php_serialized_data` with one string argument named `serialized`. The tool is declared read-only, idempotent, non-destructive, and closed-world. It returns the same `data` and `meta` structure as the HTTP API, or a stable structured `error` carrying the same `error.diagnostic` object. The tool never rewrites the submitted value for you.
+
+```json
+{
+  "name": "convert_php_serialized_data",
+  "arguments": {"serialized": "b:0;"}
+}
+```
 
 ## HTTP API
 
@@ -41,19 +54,6 @@ When a value cannot be decoded, the `invalid_input` response adds an `error.diag
 ```
 
 Validation failures use the separate `error.details` key for a field-to-messages map, so the two never share a shape. The machine-readable [OpenAPI 3.1 description]({{ route('openapi') }}) documents request, success, validation, decoding-diagnostic, unsupported-object, encoding, size, media-type, and rate-limit responses.
-
-## Model Context Protocol
-
-Connect a Streamable HTTP MCP client to `{{ url('/mcp/unserialize') }}`. The public endpoint requires no credentials and is separately limited to 10 requests per minute per network address.
-
-Discover and call `convert_php_serialized_data` with one string argument named `serialized`. The tool is declared read-only, idempotent, non-destructive, and closed-world. It returns the same `data` and `meta` structure as the HTTP API, or a stable structured `error` carrying the same `error.diagnostic` object. The tool never rewrites the submitted value for you.
-
-```json
-{
-  "name": "convert_php_serialized_data",
-  "arguments": {"serialized": "b:0;"}
-}
-```
 
 ## Privacy and safe use
 

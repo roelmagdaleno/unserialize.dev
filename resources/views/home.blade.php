@@ -2,7 +2,10 @@
 <section class="mt-8">
     <form action="{{ route('conversion.convert') }}" method="post" data-converter onsubmit="event.preventDefault()">
         <div class="min-w-0">
-            <label for="serialized-data" class="mb-3 inline-flex items-center text-sm font-medium text-zinc-800 dark:text-white">Serialized Data</label>
+            <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <label for="serialized-data" class="inline-flex whitespace-nowrap items-center text-sm font-medium text-zinc-800 dark:text-white">Serialized Data</label>
+                <a class="text-sm text-zinc-500 underline hover:text-zinc-700 dark:text-white/60 dark:hover:text-zinc-200" href="{{ route('developers') }}#mcp">Let your agent use this via MCP</a>
+            </div>
 
             <textarea
                 id="serialized-data"
