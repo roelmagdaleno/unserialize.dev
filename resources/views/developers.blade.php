@@ -1,7 +1,17 @@
 <x-layouts.app>
     <article class="mt-10 max-w-4xl space-y-6 leading-7 text-zinc-700 dark:text-zinc-300">
         <h1 class="text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">API and MCP developer guide</h1>
-        <p>Unserialize exposes the same stateless conversion behavior through a versioned JSON API and one read-only MCP tool. Both interfaces convert serialized objects to JSON objects of their properties, reject custom-serialized objects and enums, accept at most 262,144 input bytes, and retain neither submitted data nor converted output.</p>
+        <p>Unserialize exposes the same stateless conversion behavior through one read-only MCP tool and a versioned JSON API. Both interfaces convert serialized objects to JSON objects of their properties, reject custom-serialized objects and enums, accept at most 262,144 input bytes, and retain neither submitted data nor converted output.</p>
+
+        <section class="space-y-3" aria-labelledby="mcp">
+            <h2 id="mcp" class="text-xl font-semibold text-zinc-950 dark:text-white">Model Context Protocol</h2>
+            <p>Connect a Streamable HTTP MCP client to <code>{{ url('/mcp/unserialize') }}</code>. The public endpoint requires no credentials and is separately limited to 10 requests per minute per network address.</p>
+            <p>Discover and call <code>convert_php_serialized_data</code> with one string argument named <code>serialized</code>. The tool is declared read-only, idempotent, non-destructive, and closed-world. It returns the same <code>data</code> and <code>meta</code> structure as the <a class="text-blue-900 underline dark:text-blue-300" href="#http-api">HTTP API</a>, or a stable structured <code>error</code> carrying the same <code>error.diagnostic</code> object. The tool never rewrites the submitted value for you.</p>
+            <pre class="overflow-x-auto rounded-lg p-4" data-lang="json">{
+  "name": "convert_php_serialized_data",
+  "arguments": {"serialized": "b:0;"}
+}</pre>
+        </section>
 
         <section class="space-y-3" aria-labelledby="http-api">
             <h2 id="http-api" class="text-xl font-semibold text-zinc-950 dark:text-white">HTTP API</h2>
@@ -33,16 +43,6 @@
 }</pre>
 
             <p>Validation failures use the separate <code>error.details</code> key for a field-to-messages map, so the two never share a shape. The machine-readable <a class="text-blue-900 underline dark:text-blue-300" href="{{ route('openapi') }}">OpenAPI 3.1 description</a> documents request, success, validation, decoding-diagnostic, unsupported-object, encoding, size, media-type, and rate-limit responses.</p>
-        </section>
-
-        <section class="space-y-3" aria-labelledby="mcp">
-            <h2 id="mcp" class="text-xl font-semibold text-zinc-950 dark:text-white">Model Context Protocol</h2>
-            <p>Connect a Streamable HTTP MCP client to <code>{{ url('/mcp/unserialize') }}</code>. The public endpoint requires no credentials and is separately limited to 10 requests per minute per network address.</p>
-            <p>Discover and call <code>convert_php_serialized_data</code> with one string argument named <code>serialized</code>. The tool is declared read-only, idempotent, non-destructive, and closed-world. It returns the same <code>data</code> and <code>meta</code> structure as the HTTP API, or a stable structured <code>error</code> carrying the same <code>error.diagnostic</code> object. The tool never rewrites the submitted value for you.</p>
-            <pre class="overflow-x-auto rounded-lg p-4" data-lang="json">{
-  "name": "convert_php_serialized_data",
-  "arguments": {"serialized": "b:0;"}
-}</pre>
         </section>
 
         <section class="space-y-3" aria-labelledby="privacy-security">
