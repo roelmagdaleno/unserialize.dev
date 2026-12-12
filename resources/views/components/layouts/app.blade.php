@@ -79,17 +79,17 @@
     </main>
     @php($avatarUrl = 'https://gravatar.com/avatar/7b2f8632cbecc6f9a25cddf3861bb17d54c1d228502bb30e9f60020a1dfd76f7')
     <footer class="container mx-auto px-8 pt-12 pb-10 text-base sm:pt-20">
-        <section aria-labelledby="author-bio" class="flex flex-col gap-6 rounded-2xl border border-zinc-200 bg-zinc-50 p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between dark:border-zinc-700 dark:bg-zinc-800/60">
+        <section aria-labelledby="author-bio" class="flex max-w-4xl flex-col gap-6 rounded-2xl border border-zinc-200 bg-zinc-50 p-6 sm:p-8 dark:border-zinc-700 dark:bg-zinc-800/60">
             <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 sm:items-start sm:gap-x-6">
                 <img src="{{ $avatarUrl }}?s=128" srcset="{{ $avatarUrl }}?s=64 1x, {{ $avatarUrl }}?s=128 2x, {{ $avatarUrl }}?s=192 3x" width="64" height="64" alt="" loading="lazy" decoding="async" class="size-16 rounded-full bg-zinc-200 sm:row-span-2 dark:bg-zinc-700">
                 <h2 id="author-bio" class="text-lg font-semibold text-zinc-950 dark:text-white">Roel Magdaleno</h2>
-                <div class="col-span-2 max-w-2xl space-y-3 leading-7 text-zinc-600 sm:col-span-1 sm:col-start-2 sm:-mt-3 dark:text-zinc-400">
+                <div class="col-span-2 space-y-3 leading-7 text-zinc-600 sm:col-span-1 sm:col-start-2 sm:-mt-3 dark:text-zinc-400">
                     <p>Computer, WordPress and performance engineer. I work with PHP, Laravel, JavaScript and Vue.js.</p>
                     <p>I kept running into serialized data while working with WordPress, and the online tools I tried could decode it but never turned it into clean JSON. I built Unserialize to fix that for me and for every developer who hits the same wall.</p>
                 </div>
             </div>
 
-            <div class="flex shrink-0 gap-3 sm:ps-22 lg:ps-0">
+            <div class="flex gap-3 sm:ps-22">
                 <a href="https://x.com/roelmagdaleno" target="_blank" rel="me noopener" class="inline-flex size-11 items-center justify-center gap-2 rounded-lg bg-zinc-900 font-medium sm:w-auto sm:px-5 text-white hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 dark:focus-visible:outline-blue-300">
                     <span class="max-sm:sr-only">Follow me on</span>
                     <svg class="size-5 sm:size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
