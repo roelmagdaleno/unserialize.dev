@@ -28,9 +28,10 @@ it('records one event and one aggregate for a single conversion', function () {
         'interface' => 'api',
         'event' => 'conversion_completed',
         'outcome' => 'success',
-        'input_size_bucket' => '1-16KiB',
         'diagnostic' => null,
     ]);
+
+    expect(data_get(UsageEvent::query()->sole()->metadata, 'input.size'))->toBe('1-16KiB');
 });
 
 it('stores only the allowlisted columns', function () {
@@ -49,19 +50,9 @@ it('stores only the allowlisted columns', function () {
         'interface',
         'event',
         'outcome',
-        'duration_ms',
-        'input_size_bucket',
         'diagnostic',
-        'input_traits',
-        'result_type',
-        'api_version',
-        'http_status',
-        'mcp_tool',
-        'mcp_transport',
-        'mcp_protocol_version',
-        'user_agent',
-        'referrer_url',
-        'request_url',
+        'duration_ms',
+        'metadata',
     ]);
 });
 
@@ -96,22 +87,15 @@ it('normalizes the untrusted metadata it is given before storing it', function (
 
     $event = UsageEvent::query()->sole();
 
-    expect($event->user_agent)->toBe('curl/8.7.1X-Injected: yes')
-        ->and($event->request_url)->toBe('https://unserialize.dev/api/v1/unserialize?token=[redacted]&page=2')
-        ->and($event->referrer_url)->toBe('https://unserialize.dev/developers');
+    expect(data_get($event->metadata, 'request.user_agent'))->toBe('curl/8.7.1X-Injected: yes')
+        ->and(data_get($event->metadata, 'request.url'))->toBe('https://unserialize.dev/api/v1/unserialize?token=[redacted]&page=2')
+        ->and(data_get($event->metadata, 'request.referrer'))->toBe('https://unserialize.dev/developers');
 });
 
-it('stores null metadata when the caller supplies no context', function () {
+it('stores only the size bucket when the caller supplies no context', function () {
     app(ConversionTelemetry::class)->record(ConversionInterface::Mcp, ConversionOutcome::Success, 2048, hrtime(true));
 
-    $event = UsageEvent::query()->sole();
-
-    expect($event->user_agent)->toBeNull()
-        ->and($event->request_url)->toBeNull()
-        ->and($event->referrer_url)->toBeNull()
-        ->and($event->api_version)->toBeNull()
-        ->and($event->http_status)->toBeNull()
-        ->and($event->mcp_tool)->toBeNull();
+    expect(UsageEvent::query()->sole()->metadata)->toBe(['input' => ['size' => '1-16KiB']]);
 });
 
 /**
@@ -158,8 +142,8 @@ it('records a matching event for each instrumented api status', function (array 
     expect($event->interface)->toBe(ConversionInterface::Api)
         ->and($event->event)->toBe(UsageEventType::ConversionCompleted)
         ->and($event->outcome)->toBe($outcome)
-        ->and($event->api_version)->toBe('v1')
-        ->and($event->http_status)->toBe($status);
+        ->and(data_get($event->metadata, 'api.version'))->toBe('v1')
+        ->and(data_get($event->metadata, 'request.status'))->toBe($status);
 })->with([
     'success' => [['serialized' => 'i:1;'], [], 200, 'success'],
     'input too large' => [['serialized' => 'a:1:{i:0;s:1:"a";}'.str_repeat('x', 262_144)], [], 413, 'input_too_large'],
@@ -177,8 +161,8 @@ it('records 429 from the api rate limiter', function () {
 
     $event = UsageEvent::query()->where('outcome', 'rate_limited')->sole();
 
-    expect($event->api_version)->toBe('v1')
-        ->and($event->http_status)->toBe(429);
+    expect(data_get($event->metadata, 'api.version'))->toBe('v1')
+        ->and(data_get($event->metadata, 'request.status'))->toBe(429);
 });
 
 it('derives the api version from the route rather than a client header', function () {
@@ -187,13 +171,13 @@ it('derives the api version from the route rather than a client header', functio
         'Accept-Version' => 'v99',
     ])->assertOk();
 
-    expect(UsageEvent::query()->sole()->api_version)->toBe('v1');
+    expect(data_get(UsageEvent::query()->sole()->metadata, 'api.version'))->toBe('v1');
 });
 
 it('records the root result type of a successful api conversion', function (string $serialized, string $resultType) {
     $this->postJson('/api/v1/unserialize', ['serialized' => $serialized])->assertOk();
 
-    expect(UsageEvent::query()->sole()->result_type)->toBe($resultType);
+    expect(data_get(UsageEvent::query()->sole()->metadata, 'result_type'))->toBe($resultType);
 })->with([
     'list' => ['a:1:{i:0;i:1;}', 'array'],
     'object-like array' => ['a:1:{s:4:"name";s:3:"Roe";}', 'object_array'],
@@ -208,7 +192,7 @@ it('records the root result type of a successful api conversion', function (stri
 it('leaves the result type null on a failed api conversion', function () {
     $this->postJson('/api/v1/unserialize', ['serialized' => 'invalid'])->assertStatus(422);
 
-    expect(UsageEvent::query()->sole()->result_type)->toBeNull();
+    expect(data_get(UsageEvent::query()->sole()->metadata, 'result_type'))->toBeNull();
 });
 
 it('captures the api user agent, request url, and referrer when they are sent', function () {
@@ -219,15 +203,15 @@ it('captures the api user agent, request url, and referrer when they are sent', 
 
     $event = UsageEvent::query()->sole();
 
-    expect($event->user_agent)->toBe('curl/8.7.1')
-        ->and($event->request_url)->toBe('https://unserialize.dev/api/v1/unserialize')
-        ->and($event->referrer_url)->toBe('https://unserialize.dev/developers');
+    expect(data_get($event->metadata, 'request.user_agent'))->toBe('curl/8.7.1')
+        ->and(data_get($event->metadata, 'request.url'))->toBe('https://unserialize.dev/api/v1/unserialize')
+        ->and(data_get($event->metadata, 'request.referrer'))->toBe('https://unserialize.dev/developers');
 });
 
 it('stores a null referrer when none is sent', function () {
     $this->postJson('/api/v1/unserialize', ['serialized' => 'i:1;'])->assertOk();
 
-    expect(UsageEvent::query()->sole()->referrer_url)->toBeNull();
+    expect(data_get(UsageEvent::query()->sole()->metadata, 'request.referrer'))->toBeNull();
 });
 
 /**
@@ -240,7 +224,7 @@ it('redacts credentials and sensitive query values from an api request url', fun
         'serialized' => 'i:1;',
     ])->assertStatus(422);
 
-    expect(UsageEvent::query()->sole()->request_url)
+    expect(data_get(UsageEvent::query()->sole()->metadata, 'request.url'))
         ->toBe('https://unserialize.dev/api/v1/unserialize?page=2&token=[redacted]');
 });
 
@@ -269,9 +253,9 @@ it('records the tool name and http transport on an mcp tool call', function (arr
     expect($event->interface)->toBe(ConversionInterface::Mcp)
         ->and($event->event)->toBe(UsageEventType::ConversionCompleted)
         ->and($event->outcome)->toBe($outcome)
-        ->and($event->mcp_tool)->toBe('convert_php_serialized_data')
-        ->and($event->mcp_transport)->toBe('http')
-        ->and($event->mcp_protocol_version)->toBeNull();
+        ->and(data_get($event->metadata, 'mcp.tool'))->toBe('convert_php_serialized_data')
+        ->and(data_get($event->metadata, 'mcp.transport'))->toBe('http')
+        ->and(data_get($event->metadata, 'mcp.protocol_version'))->toBeNull();
 })->with([
     'success' => [['serialized' => 'a:1:{i:0;i:1;}'], 'success'],
     'validation error' => [[], 'validation_error'],
@@ -285,7 +269,7 @@ it('records the negotiated protocol version when an mcp session initializes', fu
 
     expect($event->event)->toBe(UsageEventType::McpSessionInitialized)
         ->and($event->interface)->toBe(ConversionInterface::Mcp)
-        ->and($event->mcp_protocol_version)->toBe('2025-06-18');
+        ->and(data_get($event->metadata, 'mcp.protocol_version'))->toBe('2025-06-18');
     $this->assertDatabaseCount('conversion_metrics', 0);
 });
 
@@ -302,7 +286,7 @@ it('stores nothing that identifies the initializing mcp client', function () {
 it('records the version the server negotiated, not the one the client asked for', function (?string $requestedVersion) {
     initializeMcpSession($requestedVersion);
 
-    expect(UsageEvent::query()->sole()->mcp_protocol_version)->toBe('2025-11-25');
+    expect(data_get(UsageEvent::query()->sole()->metadata, 'mcp.protocol_version'))->toBe('2025-11-25');
 })->with([
     'over length' => [str_repeat('9', 21)],
     'not a version token' => ['2025-06-18 <script>'],
@@ -321,9 +305,9 @@ it('records a tool listing when an mcp client lists the tools', function () {
 
     expect($event->event)->toBe(UsageEventType::McpToolsListed)
         ->and($event->interface)->toBe(ConversionInterface::Mcp)
-        ->and($event->mcp_transport)->toBe('http')
-        ->and($event->mcp_tool)->toBeNull()
-        ->and($event->user_agent)->toBe('claude-code/2.4.1');
+        ->and(data_get($event->metadata, 'mcp.transport'))->toBe('http')
+        ->and(data_get($event->metadata, 'mcp.tool'))->toBeNull()
+        ->and(data_get($event->metadata, 'request.user_agent'))->toBe('claude-code/2.4.1');
     $this->assertDatabaseCount('conversion_metrics', 0);
 });
 
@@ -344,9 +328,9 @@ it('records 429 from the mcp rate limiter', function () {
     $event = UsageEvent::query()->where('outcome', 'rate_limited')->sole();
 
     expect($event->interface)->toBe(ConversionInterface::Mcp)
-        ->and($event->mcp_tool)->toBe('convert_php_serialized_data')
-        ->and($event->mcp_transport)->toBe('http')
-        ->and($event->http_status)->toBe(429);
+        ->and(data_get($event->metadata, 'mcp.tool'))->toBe('convert_php_serialized_data')
+        ->and(data_get($event->metadata, 'mcp.transport'))->toBe('http')
+        ->and(data_get($event->metadata, 'request.status'))->toBe(429);
 });
 
 /**
@@ -364,10 +348,10 @@ it('records a browser conversion with its transport metadata', function () {
     expect($event->interface)->toBe(ConversionInterface::Browser)
         ->and($event->event)->toBe(UsageEventType::ConversionCompleted)
         ->and($event->outcome)->toBe('success')
-        ->and($event->result_type)->toBe('object_array')
-        ->and($event->http_status)->toBe(200)
-        ->and($event->request_url)->toEndWith('/convert')
-        ->and($event->api_version)->toBeNull();
+        ->and(data_get($event->metadata, 'result_type'))->toBe('object_array')
+        ->and(data_get($event->metadata, 'request.status'))->toBe(200)
+        ->and(data_get($event->metadata, 'request.url'))->toEndWith('/convert')
+        ->and(data_get($event->metadata, 'api.version'))->toBeNull();
 });
 
 it('records how a failed browser value was pasted, and nothing of the value', function () {
@@ -376,25 +360,62 @@ it('records how a failed browser value was pasted, and nothing of the value', fu
 
     $event = UsageEvent::query()->sole();
 
-    expect($event->input_traits->all())->toBe([
-        InputTrait::LeadingWhitespace,
-        InputTrait::TrailingWhitespace,
-        InputTrait::WrappedInQuotes,
-        InputTrait::EscapedQuotes,
-    ])->and($event->getRawOriginal('input_traits'))->not->toContain('a:1:');
+    expect(data_get($event->metadata, 'input.traits'))->toBe([
+        InputTrait::LeadingWhitespace->value,
+        InputTrait::TrailingWhitespace->value,
+        InputTrait::WrappedInQuotes->value,
+        InputTrait::EscapedQuotes->value,
+    ])->and($event->getRawOriginal('metadata'))->not->toContain('a:1:');
+});
+
+it('records how the page sent a browser conversion', function () {
+    test()->call('POST', route('conversion.convert'), server: [
+        'CONTENT_TYPE' => 'text/plain;charset=UTF-8',
+        'HTTP_ACCEPT' => 'application/json',
+        'HTTP_ORIGIN' => 'https://unserialize.dev',
+        'HTTP_SEC_FETCH_SITE' => 'same-origin',
+        'HTTP_SEC_FETCH_MODE' => 'cors',
+        'HTTP_SEC_FETCH_DEST' => 'empty',
+    ], content: 'i:1;')->assertOk();
+
+    expect(UsageEvent::query()->sole()->metadata['request'])->toMatchArray([
+        'content_type' => 'text/plain',
+        'origin' => 'https://unserialize.dev',
+        'fetch' => ['site' => 'same-origin', 'mode' => 'cors', 'dest' => 'empty'],
+    ]);
+});
+
+/**
+ * A native form submission sends `serializedData=...` urlencoded, which is the
+ * shape that separates an automated client from the page's own `fetch`.
+ */
+it('records a native form submission as form data sent by navigation', function () {
+    test()->call('POST', route('conversion.convert'), server: [
+        'CONTENT_TYPE' => 'application/x-www-form-urlencoded',
+        'HTTP_SEC_FETCH_MODE' => 'navigate',
+        'HTTP_SEC_FETCH_DEST' => 'document',
+    ], content: 'serializedData='.urlencode('a:1:{i:0;s:6:"secret";}'))->assertOk();
+
+    $event = UsageEvent::query()->sole();
+
+    expect($event->diagnostic)->toBe('missing_delimiter')
+        ->and(data_get($event->metadata, 'input.traits'))->toBe([InputTrait::FormEncoded->value])
+        ->and(data_get($event->metadata, 'request.content_type'))->toBe('application/x-www-form-urlencoded')
+        ->and(data_get($event->metadata, 'request.fetch'))->toEqual(['mode' => 'navigate', 'dest' => 'document'])
+        ->and($event->getRawOriginal('metadata'))->not->toContain('secret');
 });
 
 it('records that a browser value converted only once its line endings were restored', function () {
     convertInBrowser('a:1:{s:4:"note";s:5:"a'."\n".'bc";}')
         ->assertHasNoError();
 
-    expect(UsageEvent::query()->sole()->input_traits->all())->toBe([InputTrait::LineEndingsRestored]);
+    expect(data_get(UsageEvent::query()->sole()->metadata, 'input.traits'))->toBe([InputTrait::LineEndingsRestored->value]);
 });
 
 it('stores no input traits for a clean browser value', function () {
     convertInBrowser('a:1:{s:4:"name";s:6:"Chrome";}');
 
-    expect(UsageEvent::query()->sole()->getRawOriginal('input_traits'))->toBeNull();
+    expect(data_get(UsageEvent::query()->sole()->metadata, 'input.traits'))->toBeNull();
 });
 
 it('reads the browser referrer from the request header rather than the payload', function () {
@@ -421,8 +442,8 @@ it('records a browser conversion error as its outcome over a successful transpor
     $event = UsageEvent::query()->sole();
 
     expect($event->outcome)->toBe('invalid_input')
-        ->and($event->http_status)->toBe(200)
-        ->and($event->result_type)->toBeNull();
+        ->and(data_get($event->metadata, 'request.status'))->toBe(200)
+        ->and(data_get($event->metadata, 'result_type'))->toBeNull();
 });
 
 it('records a copy success without counting a conversion', function () {
@@ -469,7 +490,7 @@ it('never stores the browser input or result when a copy is reported', function 
 it('stores the user agent an automated browser client sends', function () {
     convertInBrowser('i:1;');
 
-    expect(UsageEvent::query()->sole()->user_agent)->toBe('Symfony');
+    expect(data_get(UsageEvent::query()->sole()->metadata, 'request.user_agent'))->toBe('Symfony');
 });
 
 it('copies no legacy output content or uuid beyond the requested url', function () {

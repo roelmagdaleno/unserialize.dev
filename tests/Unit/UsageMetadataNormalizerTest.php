@@ -95,3 +95,34 @@ it('returns null when a redacted url still exceeds the configured cap', function
 it('returns null when no url was sent', function () {
     expect($this->normalizer->url(null))->toBeNull();
 });
+
+it('keeps only the lowercase media type of a content type', function (?string $contentType, ?string $expected) {
+    expect($this->normalizer->contentType($contentType))->toBe($expected);
+})->with([
+    'with a charset' => ['text/plain;charset=UTF-8', 'text/plain'],
+    'form body' => ['application/x-www-form-urlencoded', 'application/x-www-form-urlencoded'],
+    'uppercase' => ['Application/JSON', 'application/json'],
+    'not a media type' => ['plain text', null],
+    'over length' => ['text/'.str_repeat('a', 100), null],
+    'absent' => [null, null],
+]);
+
+it('keeps only a bare origin', function (?string $origin, ?string $expected) {
+    expect($this->normalizer->origin($origin))->toBe($expected);
+})->with([
+    'https origin' => ['https://Unserialize.dev', 'https://unserialize.dev'],
+    'with a port' => ['http://localhost:8000', 'http://localhost:8000'],
+    'opaque origin' => ['null', 'null'],
+    'with a path' => ['https://unserialize.dev/convert', null],
+    'free text' => ['<script>', null],
+    'absent' => [null, null],
+]);
+
+it('keeps fetch metadata tokens the specification defines and marks the rest as other', function () {
+    expect($this->normalizer->fetchSite('same-origin'))->toBe('same-origin')
+        ->and($this->normalizer->fetchMode('NAVIGATE'))->toBe('navigate')
+        ->and($this->normalizer->fetchDest('empty'))->toBe('empty')
+        ->and($this->normalizer->fetchMode('anything goes'))->toBe('other')
+        ->and($this->normalizer->fetchSite(null))->toBeNull()
+        ->and($this->normalizer->fetchDest(''))->toBeNull();
+});

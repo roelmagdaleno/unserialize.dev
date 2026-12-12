@@ -16,14 +16,14 @@ use Throwable;
 /**
  * Persists one immutable usage event, best effort.
  *
- * Every column is assigned by name below. There is no mass assignment and no
- * caller-supplied array, so the set of things this application can store is the
- * set of properties written here and nothing a future caller adds.
+ * Every column and every `metadata` key is assigned by name below. There is no
+ * mass assignment and no caller-supplied array, so the set of things this
+ * application can store is the set written here and nothing a future caller adds.
  */
 readonly class UsageEventRecorder
 {
     /**
-     * Sanitizes the three untrusted values before they are stored.
+     * Sanitizes the untrusted values before they are stored.
      */
     public function __construct(private UsageMetadataNormalizer $normalizer) {}
 
@@ -55,19 +55,9 @@ readonly class UsageEventRecorder
             $usageEvent->interface = $interface;
             $usageEvent->event = $event;
             $usageEvent->outcome = $outcome?->value;
-            $usageEvent->duration_ms = $durationMs;
-            $usageEvent->input_size_bucket = $inputSizeBucket;
             $usageEvent->diagnostic = $diagnostic?->value;
-            $usageEvent->input_traits = $inputTraits === [] ? null : $inputTraits;
-            $usageEvent->result_type = $context?->resultType;
-            $usageEvent->api_version = $context?->apiVersion;
-            $usageEvent->http_status = $context?->httpStatus;
-            $usageEvent->mcp_tool = $context?->mcpTool;
-            $usageEvent->mcp_transport = $context?->mcpTransport;
-            $usageEvent->mcp_protocol_version = $this->normalizer->protocolVersion($context?->mcpProtocolVersion);
-            $usageEvent->user_agent = $this->normalizer->userAgent($context?->userAgent);
-            $usageEvent->referrer_url = $this->normalizer->url($context?->referrerUrl);
-            $usageEvent->request_url = $this->normalizer->url($context?->requestUrl);
+            $usageEvent->duration_ms = $durationMs;
+            $usageEvent->metadata = $this->buildMetadata($context, $inputSizeBucket, $inputTraits);
 
             $usageEvent->save();
         } catch (Throwable $exception) {
@@ -78,5 +68,76 @@ readonly class UsageEventRecorder
                 'exception' => $exception::class,
             ]);
         }
+    }
+
+    /**
+     * Build the event's `metadata`, nested by group, without empty values.
+     *
+     * @param  list<InputTrait>  $inputTraits
+     * @return array{
+     *     input?: array{size?: string, traits?: list<string>},
+     *     result_type?: string,
+     *     request?: array{
+     *         url?: string, referrer?: string, user_agent?: string, status?: int,
+     *         content_type?: string, origin?: string,
+     *         fetch?: array{site?: string, mode?: string, dest?: string},
+     *     },
+     *     api?: array{version?: string},
+     *     mcp?: array{tool?: string, transport?: string, protocol_version?: string},
+     * }|null
+     */
+    private function buildMetadata(?UsageContext $context, ?string $inputSizeBucket, array $inputTraits): ?array
+    {
+        $metadata = $this->withoutEmptyValues([
+            'input' => [
+                'size' => $inputSizeBucket,
+                'traits' => array_map(static fn (InputTrait $trait): string => $trait->value, $inputTraits),
+            ],
+            'result_type' => $context?->resultType,
+            'request' => [
+                'url' => $this->normalizer->url($context?->requestUrl),
+                'referrer' => $this->normalizer->url($context?->referrerUrl),
+                'user_agent' => $this->normalizer->userAgent($context?->userAgent),
+                'status' => $context?->httpStatus,
+                'content_type' => $this->normalizer->contentType($context?->contentType),
+                'origin' => $this->normalizer->origin($context?->origin),
+                'fetch' => [
+                    'site' => $this->normalizer->fetchSite($context?->fetchSite),
+                    'mode' => $this->normalizer->fetchMode($context?->fetchMode),
+                    'dest' => $this->normalizer->fetchDest($context?->fetchDest),
+                ],
+            ],
+            'api' => ['version' => $context?->apiVersion],
+            'mcp' => [
+                'tool' => $context?->mcpTool,
+                'transport' => $context?->mcpTransport,
+                'protocol_version' => $this->normalizer->protocolVersion($context?->mcpProtocolVersion),
+            ],
+        ]);
+
+        return $metadata === [] ? null : $metadata;
+    }
+
+    /**
+     * Drop every null value and every group left empty, at any depth.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private function withoutEmptyValues(array $values): array
+    {
+        $kept = [];
+
+        foreach ($values as $key => $value) {
+            $value = is_array($value) && ! array_is_list($value) ? $this->withoutEmptyValues($value) : $value;
+
+            if ($value === null || $value === []) {
+                continue;
+            }
+
+            $kept[$key] = $value;
+        }
+
+        return $kept;
     }
 }

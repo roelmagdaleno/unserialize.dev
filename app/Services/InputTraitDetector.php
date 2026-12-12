@@ -30,13 +30,16 @@ class InputTraitDetector
             return [];
         }
 
+        $looksLikeBase64 = $this->looksLikeBase64($trimmed);
+
         return array_values(array_filter([
             $trimmed !== ltrim($value) ? InputTrait::LeadingWhitespace : null,
             $trimmed !== rtrim($value) ? InputTrait::TrailingWhitespace : null,
             $this->isWrappedInQuotes($trimmed) ? InputTrait::WrappedInQuotes : null,
             str_contains($trimmed, '\\"') ? InputTrait::EscapedQuotes : null,
             $this->looksLikeJson($trimmed) ? InputTrait::LooksLikeJson : null,
-            $this->looksLikeBase64($trimmed) ? InputTrait::LooksLikeBase64 : null,
+            $looksLikeBase64 ? InputTrait::LooksLikeBase64 : null,
+            ! $looksLikeBase64 && $this->looksLikeFormData($trimmed) ? InputTrait::FormEncoded : null,
         ]));
     }
 
@@ -70,5 +73,16 @@ class InputTraitDetector
             && strlen($value) % 4 === 0
             && preg_match('~^[A-Za-z0-9+/]+={0,2}$~', $value) === 1
             && base64_decode($value, true) !== false;
+    }
+
+    /**
+     * Whether the value starts like a form body (`name=value`).
+     *
+     * A serialized value never starts this way: its second byte is always `:`
+     * or `;`. Base64 padding also ends in `=`, so the caller rules base64 out.
+     */
+    private function looksLikeFormData(string $value): bool
+    {
+        return preg_match('~^[A-Za-z_][A-Za-z0-9_.\[\]-]*=~', $value) === 1;
     }
 }
