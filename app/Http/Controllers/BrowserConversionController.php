@@ -40,6 +40,9 @@ class BrowserConversionController extends Controller
      *
      * The payload is the raw request body, so input middleware such as
      * `TrimStrings` never rewrites the bytes the person submitted.
+     *
+     * - The page always sends `text/plain`, so any other body is refused with
+     *   415 before it is converted or recorded.
      */
     public function convert(
         Request $request,
@@ -49,6 +52,8 @@ class BrowserConversionController extends Controller
         ConversionRateLimiter $limiter,
         InputTraitDetector $detector,
     ): JsonResponse {
+        abort_unless($request->getContentTypeFormat() === 'txt', Response::HTTP_UNSUPPORTED_MEDIA_TYPE);
+
         $submitted = $request->getContent();
         $startedAt = hrtime(true);
         $inputBytes = strlen($submitted);

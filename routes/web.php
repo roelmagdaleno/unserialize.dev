@@ -178,15 +178,19 @@ Route::get('/llms.txt', fn () => response(
 ))->name('llms');
 
 /**
- * The converter's endpoints hold no state, so they carry no session or CSRF
- * token: they accept nothing the public API does not already accept.
+ * The converter accepts only requests from its own page: a same-origin
+ * `Sec-Fetch-Site` header, or the page's CSRF token in older browsers.
  */
-Route::withoutMiddleware('web')->group(function (): void {
-    Route::post('/convert', [BrowserConversionController::class, 'convert'])->name('conversion.convert');
-    Route::post('/convert/copied', [BrowserConversionController::class, 'copied'])
-        ->middleware('throttle:conversion-reports')
-        ->name('conversion.copied');
-});
+Route::post('/convert', [BrowserConversionController::class, 'convert'])->name('conversion.convert');
+
+/**
+ * The copy report holds no state and carries no body, so it skips the session
+ * and CSRF check: `navigator.sendBeacon()` cannot send a token header.
+ */
+Route::post('/convert/copied', [BrowserConversionController::class, 'copied'])
+    ->withoutMiddleware('web')
+    ->middleware('throttle:conversion-reports')
+    ->name('conversion.copied');
 
 Route::get('/o', fn () => redirect('/'));
 Route::get('/o/{output}', fn (Output $output) => view('output', ['output' => $output]))

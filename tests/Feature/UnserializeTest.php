@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\RateLimiter;
@@ -256,10 +257,57 @@ it('answers a body that is not valid UTF-8 without failing', function () {
     convertInBrowser("\xFF")->assertHasError();
 });
 
-it('leaves the session and CSRF protection off the stateless endpoints', function (string $route) {
-    $middleware = app('router')->gatherRouteMiddleware(app('router')->getRoutes()->getByName($route));
+/**
+ * Keep request forgery protection on, which Laravel skips while running tests.
+ */
+function enforceRequestForgeryProtection(): void
+{
+    app()->bind(PreventRequestForgery::class, fn (Application $app) => new class($app, $app['encrypter']) extends PreventRequestForgery
+    {
+        protected function runningUnitTests(): bool
+        {
+            return false;
+        }
+    });
+}
+
+it('refuses a conversion that did not come from the page', function () {
+    enforceRequestForgeryProtection();
+
+    $this->call('POST', route('conversion.convert'), server: [
+        'CONTENT_TYPE' => 'text/plain;charset=UTF-8',
+        'HTTP_ACCEPT' => 'application/json',
+    ], content: 'i:1;')->assertStatus(419);
+
+    $this->assertDatabaseCount('usage_events', 0);
+});
+
+it('accepts a conversion the page sends', function (array $headers) {
+    enforceRequestForgeryProtection();
+
+    $this->withSession(['_token' => 'page-token'])->call('POST', route('conversion.convert'), server: [
+        'CONTENT_TYPE' => 'text/plain;charset=UTF-8',
+        'HTTP_ACCEPT' => 'application/json',
+        ...$headers,
+    ], content: 'i:1;')->assertOk();
+})->with([
+    'same-origin fetch' => [['HTTP_SEC_FETCH_SITE' => 'same-origin']],
+    'CSRF token from a browser without Sec-Fetch-Site' => [['HTTP_X_CSRF_TOKEN' => 'page-token']],
+]);
+
+it('refuses a body that is not plain text without converting or recording it', function () {
+    $this->call('POST', route('conversion.convert'), server: [
+        'CONTENT_TYPE' => 'application/x-www-form-urlencoded',
+        'HTTP_ACCEPT' => 'application/json',
+    ], content: 'serializedData='.urlencode('i:1;'))->assertStatus(415);
+
+    $this->assertDatabaseCount('usage_events', 0);
+});
+
+it('leaves the session and CSRF protection off the copy report', function () {
+    $middleware = app('router')->gatherRouteMiddleware(app('router')->getRoutes()->getByName('conversion.copied'));
 
     expect($middleware)
         ->not->toContain(StartSession::class)
         ->not->toContain(PreventRequestForgery::class);
-})->with(['conversion.convert', 'conversion.copied']);
+});
