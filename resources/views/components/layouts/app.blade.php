@@ -83,7 +83,10 @@
             <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 sm:items-start sm:gap-x-6">
                 <img src="{{ $avatarUrl }}?s=128" srcset="{{ $avatarUrl }}?s=64 1x, {{ $avatarUrl }}?s=128 2x, {{ $avatarUrl }}?s=192 3x" width="64" height="64" alt="" loading="lazy" decoding="async" class="size-16 rounded-full bg-zinc-200 sm:row-span-2 dark:bg-zinc-700">
                 <h2 id="author-bio" class="text-lg font-semibold text-zinc-950 dark:text-white">Roel Magdaleno</h2>
-                <p class="col-span-2 max-w-2xl leading-7 text-zinc-600 sm:col-span-1 sm:col-start-2 sm:-mt-3 dark:text-zinc-400">Computer, WordPress and performance engineer. I work with PHP, Laravel, JavaScript and Vue.js. I kept running into serialized data while working with WordPress, and the online tools I tried could decode it but never turned it into clean JSON. I built Unserialize to fix that for me and for every developer who hits the same wall.</p>
+                <div class="col-span-2 max-w-2xl space-y-3 leading-7 text-zinc-600 sm:col-span-1 sm:col-start-2 sm:-mt-3 dark:text-zinc-400">
+                    <p>Computer, WordPress and performance engineer. I work with PHP, Laravel, JavaScript and Vue.js.</p>
+                    <p>I kept running into serialized data while working with WordPress, and the online tools I tried could decode it but never turned it into clean JSON. I built Unserialize to fix that for me and for every developer who hits the same wall.</p>
+                </div>
             </div>
 
             <div class="flex shrink-0 gap-3 sm:ps-22 lg:ps-0">
