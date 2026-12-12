@@ -82,6 +82,7 @@ Route::view('/guides/wordpress-serialized-data', 'guides.wordpress-serialized-da
             'WordPress serialized data: read, convert and edit it safely',
             'Find where WordPress stores serialized PHP, read it as a PHP array or JSON, and edit options and post meta without breaking string lengths.',
             '2026-10-05',
+            '2026-12-12',
         )],
     );
 
@@ -98,6 +99,7 @@ Route::view('/guides/fix-broken-serialized-string', 'guides.fix-broken-serialize
             'Fix a broken PHP serialized string',
             'Repair a PHP serialized string that fails with an error at offset: wrong lengths after a search and replace, multibyte characters, and truncated values.',
             '2026-10-05',
+            '2026-12-12',
         )],
     );
 

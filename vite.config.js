@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/css/code.css',
                 'resources/js/app.js',
                 'resources/js/clipboard.js',
+                'resources/js/code-copy.js',
                 'resources/js/converter.js',
                 'resources/js/highlight.js',
                 'resources/js/theme.js',

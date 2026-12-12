@@ -1,6 +1,7 @@
 <?php
 
 use App\Data\FrequentlyAskedQuestions;
+use App\Enums\ConversionErrorCode;
 use App\Exceptions\ConversionException;
 use App\Services\DiagnosticPresenter;
 use App\Services\Serialized;
@@ -181,3 +182,35 @@ it('redirects the retired wordpress guide address to its replacement', function 
         ->assertStatus(301)
         ->assertRedirect(route('guides.wordpress-serialized-data'));
 });
+
+it('shows the author bio and the package behind the converter on every public page', function (string $routeName) {
+    $this->get(route($routeName))
+        ->assertOk()
+        ->assertSee('href="https://x.com/roelmagdaleno"', false)
+        ->assertSee('href="https://github.com/roelmagdaleno/serialized"', false)
+        ->assertSee('?s=64 1x', false)
+        ->assertSeeInOrder(['<img src="https://gravatar.com/avatar/', 'loading="lazy"'], false);
+})->with(['home', 'guides.wordpress-serialized-data', 'guides.broken-serialized-string', 'privacy', 'developers']);
+
+it('shows developers how to connect each MCP client and what every error code means', function () {
+    $response = $this->get(route('developers'))
+        ->assertOk()
+        ->assertSee('claude mcp add --transport http unserialize '.url('/mcp/unserialize'))
+        ->assertSee('Add custom connector')
+        ->assertSee('"mcpServers"', false)
+        ->assertSee('"servers"', false)
+        ->assertSee(Serialized::MAX_DEPTH.' levels');
+
+    foreach (ConversionErrorCode::cases() as $code) {
+        $response->assertSee('<code>'.$code->value.'</code>', false);
+    }
+});
+
+it('opens every broken example of the guide in the converter', function (string $serializedData) {
+    $this->get(route('guides.broken-serialized-string'))
+        ->assertSee('href="'.route('home').'#serialized='.rawurlencode($serializedData).'"', false);
+})->with([
+    'a:2:{s:8:"home_url";s:19:"https://staging.example.com";s:10:"show_title";b:1;}',
+    'a:1:{s:4:"city";s:9:"Querétaro";}',
+    'a:2:{i:0;s:3:"php";i:1;s:9:"wordpress";',
+]);

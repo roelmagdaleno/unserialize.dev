@@ -2,9 +2,11 @@
 
 > The three usual reasons `unserialize()` fails on a stored value, what each one looks like, and how to repair it.
 
+Last updated December 12, 2026.
+
 PHP's `unserialize()` gives up on the whole value when one part is wrong. PHP only warns `unserialize(): Error at offset 45 of 78 bytes`, which points at where reading stopped rather than where the value went wrong, and in WordPress the option silently falls back to its defaults.
 
-To find the problem in your own value, paste it into the [PHP unserialize converter]({{ url('/') }}/). When a value cannot be read, it marks the exact byte where the problem starts and, when it can, suggests the correction. The messages below are the converter's real output for each example.
+To find the problem in your own value, paste it into the [PHP unserialize converter]({{ url('/') }}/). When a value cannot be read, it marks the exact byte where the problem starts and, when it can, suggests the correction. The messages below are the converter's real output for each example, and each example opens in the converter, ready to convert.
 
 ## 1. A string length changed after a search and replace
 
@@ -13,6 +15,8 @@ This is the most common cause. A database export was moved from `https://example
 ```text
 a:2:{s:8:"home_url";s:19:"https://staging.example.com";s:10:"show_title";b:1;}
 ```
+
+[Open this example in the converter]({{ route('home') }}#serialized={{ rawurlencode('a:2:{s:8:"home_url";s:19:"https://staging.example.com";s:10:"show_title";b:1;}') }})
 
 The converter reports:
 
@@ -28,6 +32,8 @@ Lengths count bytes in the stored encoding, not characters. In UTF-8, `é` takes
 a:1:{s:4:"city";s:9:"Querétaro";}
 ```
 
+[Open this example in the converter]({{ route('home') }}#serialized={{ rawurlencode('a:1:{s:4:"city";s:9:"Querétaro";}') }})
+
 The converter reports:
 
 > The string starting at byte 16 declares 9 bytes but 10 bytes precede the closing quote. Change `s:9:` to `s:10:`.
@@ -41,6 +47,8 @@ A column that is too short, an export cut off at a size limit, or a copy and pas
 ```text
 a:2:{i:0;s:3:"php";i:1;s:9:"wordpress";
 ```
+
+[Open this example in the converter]({{ route('home') }}#serialized={{ rawurlencode('a:2:{i:0;s:3:"php";i:1;s:9:"wordpress";') }})
 
 The converter reports:
 
@@ -56,3 +64,7 @@ The converter reports:
 - Back up the database before any bulk change.
 
 For more on where these values live and how to read them, see [WordPress serialized data]({{ route('guides.wordpress-serialized-data') }}).
+
+## Try it in the converter
+
+Paste a serialized value into the [converter]({{ route('home') }}) and read it as clean JSON. Nothing you paste is stored.
