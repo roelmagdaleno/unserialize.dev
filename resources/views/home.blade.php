@@ -123,7 +123,6 @@ echo json_encode($value, JSON_PRETTY_PRINT);</pre>
             <h2 id="why-unserialize" class="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">Why I built Unserialize</h2>
             <p class="mt-3 leading-7">I kept running into serialized data while working with WordPress. The online tools I used could decode it, but they did not turn the result into clean JSON, so the data was still harder to read than it needed to be.</p>
             <p class="mt-3 leading-7">I built Unserialize with modern web technology to make that everyday task simpler for me—and for other developers who run into the same problem. It turns PHP serialized values into a familiar, readable format without storing the submitted input or result.</p>
-            <p class="mt-3 leading-7">— Roel Magdaleno Ramón (<a class="text-blue-900 underline dark:text-blue-300" href="https://github.com/roelmagdaleno" rel="author">GitHub</a>, <a class="text-blue-900 underline dark:text-blue-300" href="https://x.com/roelmagdaleno">X</a>)</p>
         </section>
 
         <section id="faq" class="scroll-mt-6" aria-labelledby="faq-heading">

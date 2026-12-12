@@ -86,8 +86,6 @@ I kept running into serialized data while working with WordPress. The online too
 
 I built Unserialize with modern web technology to make that everyday task simpler for me—and for other developers who run into the same problem. It turns PHP serialized values into a familiar, readable format without storing the submitted input or result.
 
-— Roel Magdaleno Ramón ([GitHub](https://github.com/roelmagdaleno), [X](https://x.com/roelmagdaleno))
-
 ## Frequently asked questions
 
 @foreach (app(\App\Data\FrequentlyAskedQuestions::class)->all() as $question)
