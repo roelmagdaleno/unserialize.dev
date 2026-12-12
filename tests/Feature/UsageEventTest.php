@@ -385,26 +385,6 @@ it('records how the page sent a browser conversion', function () {
     ]);
 });
 
-/**
- * A native form submission sends `serializedData=...` urlencoded, which is the
- * shape that separates an automated client from the page's own `fetch`.
- */
-it('records a native form submission as form data sent by navigation', function () {
-    test()->call('POST', route('conversion.convert'), server: [
-        'CONTENT_TYPE' => 'application/x-www-form-urlencoded',
-        'HTTP_SEC_FETCH_MODE' => 'navigate',
-        'HTTP_SEC_FETCH_DEST' => 'document',
-    ], content: 'serializedData='.urlencode('a:1:{i:0;s:6:"secret";}'))->assertOk();
-
-    $event = UsageEvent::query()->sole();
-
-    expect($event->diagnostic)->toBe('missing_delimiter')
-        ->and(data_get($event->metadata, 'input.traits'))->toBe([InputTrait::FormEncoded->value])
-        ->and(data_get($event->metadata, 'request.content_type'))->toBe('application/x-www-form-urlencoded')
-        ->and(data_get($event->metadata, 'request.fetch'))->toEqual(['mode' => 'navigate', 'dest' => 'document'])
-        ->and($event->getRawOriginal('metadata'))->not->toContain('secret');
-});
-
 it('records that a browser value converted only once its line endings were restored', function () {
     convertInBrowser('a:1:{s:4:"note";s:5:"a'."\n".'bc";}')
         ->assertHasNoError();

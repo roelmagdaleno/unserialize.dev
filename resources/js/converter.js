@@ -6,7 +6,14 @@ const errorMessage = errorPanel.querySelector('[data-error-message]');
 const diagnosticPanel = document.getElementById('conversion-diagnostic');
 const resultPanel = document.getElementById('conversion-result');
 
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+
 const unavailableMessage = 'The conversion could not be completed. Please try again.';
+const expiredMessage = 'This page has expired. Reload the page and try again.';
+
+// Laravel answers 419 when a browser without `Sec-Fetch-Site` sends a CSRF
+// token from a session that has since expired.
+const sessionExpiredStatus = 419;
 
 function showError(message) {
     errorMessage.textContent = message ?? '';
@@ -43,9 +50,19 @@ form.addEventListener('submit', async () => {
         // The value travels as the raw body so no input middleware rewrites it.
         const response = await fetch(form.action, {
             method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=UTF-8', Accept: 'application/json' },
+            headers: {
+                'Content-Type': 'text/plain;charset=UTF-8',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
             body: field.value,
         });
+
+        if (response.status === sessionExpiredStatus) {
+            showError(expiredMessage);
+
+            return;
+        }
 
         if (!response.ok) {
             throw new Error(`Unexpected status ${response.status}`);

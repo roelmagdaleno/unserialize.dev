@@ -9,6 +9,7 @@
         @vite(['resources/css/app.css', 'resources/js/theme.js'])
 
         @if(Route::is('home'))
+            <meta name="csrf-token" content="{{ csrf_token() }}">
             @vite(['resources/js/converter.js'])
         @endif
 
