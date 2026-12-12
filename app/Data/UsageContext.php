@@ -8,8 +8,8 @@ use Illuminate\Http\Request;
  * The technology metadata a usage event is allowed to carry.
  *
  * This is the field allowlist, expressed as a type. A `Request`, a header bag,
- * or a free-form array never reaches `UsageEventRecorder`; only these nine
- * nullable scalars do. That is what makes the privacy boundary checkable by
+ * or a free-form array never reaches `UsageEventRecorder`; only the nullable
+ * scalars below do. That is what makes the privacy boundary checkable by
  * reading one constructor rather than auditing every call site.
  */
 readonly class UsageContext
@@ -27,14 +27,23 @@ readonly class UsageContext
         public ?string $mcpTool = null,
         public ?string $mcpTransport = null,
         public ?string $mcpProtocolVersion = null,
+        public ?string $contentType = null,
+        public ?string $origin = null,
+        public ?string $fetchSite = null,
+        public ?string $fetchMode = null,
+        public ?string $fetchDest = null,
     ) {}
 
     /**
-     * Read the three untrusted values an HTTP request can contribute.
+     * Read the untrusted request headers a usage event may carry.
      *
-     * The URL is the one the server observed, never a value taken from the
-     * request body. Nothing else is read: no IP address, no cookie, no
-     * authorization header, and no request identifier.
+     * - The URL is the one the server observed, never a value taken from the
+     *   request body.
+     * - `Content-Type`, `Origin` and the `Sec-Fetch-*` headers say how the
+     *   request was sent (a page's `fetch`, a native form, a script), which is
+     *   what separates a person from an automated client.
+     * - Nothing else is read: no IP address, no cookie, no authorization
+     *   header, and no request identifier.
      */
     public static function fromRequest(
         Request $request,
@@ -53,6 +62,11 @@ readonly class UsageContext
             resultType: $resultType,
             mcpTool: $mcpTool,
             mcpTransport: $mcpTransport,
+            contentType: $request->headers->get('content-type'),
+            origin: $request->headers->get('origin'),
+            fetchSite: $request->headers->get('sec-fetch-site'),
+            fetchMode: $request->headers->get('sec-fetch-mode'),
+            fetchDest: $request->headers->get('sec-fetch-dest'),
         );
     }
 

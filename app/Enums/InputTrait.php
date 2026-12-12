@@ -19,6 +19,7 @@ enum InputTrait: string
     case EscapedQuotes = 'escaped_quotes';
     case LooksLikeJson = 'looks_like_json';
     case LooksLikeBase64 = 'looks_like_base64';
+    case FormEncoded = 'form_encoded';
 
     /**
      * The fixed advice shown beside a failed conversion with this trait.
@@ -32,6 +33,7 @@ enum InputTrait: string
             self::EscapedQuotes => 'The value contains escaped quotes (\"), as a log, dump or JSON string would print it. Replace every \" with ".',
             self::LooksLikeJson => 'This looks like JSON, not PHP serialized data. It is already readable as it is.',
             self::LooksLikeBase64 => 'This looks like base64. Decode it first, then paste the serialized value it contains.',
+            self::FormEncoded => 'This looks like form data (name=value), not PHP serialized data. Paste only the serialized value.',
             default => null,
         };
     }

@@ -5,9 +5,9 @@ namespace App\Services;
 /**
  * Sanitizes the untrusted metadata usage telemetry is allowed to keep.
  *
- * User-Agent, request URL, and referrer are the only values in this capability
- * that arrive verbatim from a caller, so this is the one place they are touched
- * before persistence. Every method is pure: nothing here logs, throws, or
+ * Request headers and URLs are the only values in this capability that arrive
+ * verbatim from a caller, so this is the one place they are touched before
+ * persistence. Every method is pure: nothing here logs, throws, or
  * echoes the value it was given, because a normalizer that reported its input
  * would defeat the reason it exists.
  *
@@ -23,10 +23,50 @@ class UsageMetadataNormalizer
     private const string REDACTED = '[redacted]';
 
     /**
-     * The `mcp_protocol_version` column's own width. A protocol version is a
-     * short date-shaped token, so anything longer is not one.
+     * The longest protocol version kept. A protocol version is a short
+     * date-shaped token, so anything longer is not one.
      */
     private const int MAX_PROTOCOL_VERSION_BYTES = 20;
+
+    /**
+     * The longest media type kept. A real one is a few dozen bytes.
+     */
+    private const int MAX_CONTENT_TYPE_BYTES = 100;
+
+    /**
+     * The longest origin kept: a scheme, a host and a port.
+     */
+    private const int MAX_ORIGIN_BYTES = 255;
+
+    /**
+     * What a `Sec-Fetch-*` value outside the specification is stored as.
+     */
+    private const string OTHER = 'other';
+
+    /**
+     * The values the Fetch Metadata specification defines for `Sec-Fetch-Site`.
+     *
+     * @var list<string>
+     */
+    private const array FETCH_SITES = ['cross-site', 'same-origin', 'same-site', 'none'];
+
+    /**
+     * The values the Fetch Metadata specification defines for `Sec-Fetch-Mode`.
+     *
+     * @var list<string>
+     */
+    private const array FETCH_MODES = ['cors', 'navigate', 'no-cors', 'same-origin', 'websocket'];
+
+    /**
+     * The values the Fetch Metadata specification defines for `Sec-Fetch-Dest`.
+     *
+     * @var list<string>
+     */
+    private const array FETCH_DESTS = [
+        'audio', 'audioworklet', 'document', 'embed', 'empty', 'fencedframe', 'font', 'frame',
+        'iframe', 'image', 'json', 'manifest', 'object', 'paintworklet', 'report', 'script',
+        'serviceworker', 'sharedworker', 'style', 'track', 'video', 'webidentity', 'worker', 'xslt',
+    ];
 
     /**
      * Normalize a User-Agent header.
@@ -55,6 +95,74 @@ class UsageMetadataNormalizer
     }
 
     /**
+     * Normalize a `Content-Type` header to its lowercase media type.
+     *
+     * Parameters such as `charset` are dropped, and a value that is not a
+     * `type/subtype` token pair is discarded.
+     */
+    public function contentType(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $mediaType = $this->sanitize(strtolower(explode(';', $value, 2)[0]), self::MAX_CONTENT_TYPE_BYTES);
+
+        if ($mediaType === null || preg_match('~^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$~', $mediaType) !== 1) {
+            return null;
+        }
+
+        return $mediaType;
+    }
+
+    /**
+     * Normalize an `Origin` header.
+     *
+     * Only a bare `scheme://host[:port]` or the literal `null` a browser sends
+     * for an opaque origin is kept; anything with a path or query is discarded.
+     */
+    public function origin(?string $value): ?string
+    {
+        $origin = $this->sanitize($value, self::MAX_ORIGIN_BYTES);
+
+        if ($origin === null) {
+            return null;
+        }
+
+        $origin = strtolower($origin);
+
+        if ($origin !== 'null' && preg_match('~^[a-z][a-z0-9+.-]*://[a-z0-9.-]+(:\d{1,5})?$~', $origin) !== 1) {
+            return null;
+        }
+
+        return $origin;
+    }
+
+    /**
+     * Normalize a `Sec-Fetch-Site` header.
+     */
+    public function fetchSite(?string $value): ?string
+    {
+        return $this->fetchMetadata($value, self::FETCH_SITES);
+    }
+
+    /**
+     * Normalize a `Sec-Fetch-Mode` header.
+     */
+    public function fetchMode(?string $value): ?string
+    {
+        return $this->fetchMetadata($value, self::FETCH_MODES);
+    }
+
+    /**
+     * Normalize a `Sec-Fetch-Dest` header.
+     */
+    public function fetchDest(?string $value): ?string
+    {
+        return $this->fetchMetadata($value, self::FETCH_DESTS);
+    }
+
+    /**
      * Normalize a request URL or a referrer.
      *
      * Credentials embedded in the authority are removed outright, and the value
@@ -74,6 +182,25 @@ class UsageMetadataNormalizer
         $url = $this->withRedactedQuery($url);
 
         return strlen($url) > (int) config('telemetry.max_url_bytes') ? null : $url;
+    }
+
+    /**
+     * Keep a `Sec-Fetch-*` value the specification defines, or record it as `other`.
+     *
+     * A header that was sent but is not a known token is still a signal, so it
+     * is kept as `other` instead of being stored verbatim or dropped.
+     *
+     * @param  list<string>  $allowed
+     */
+    private function fetchMetadata(?string $value, array $allowed): ?string
+    {
+        $token = strtolower(trim($value ?? ''));
+
+        if ($token === '') {
+            return null;
+        }
+
+        return in_array($token, $allowed, true) ? $token : self::OTHER;
     }
 
     /**
