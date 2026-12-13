@@ -32,16 +32,16 @@
     </head>
     <body class="min-h-screen bg-white font-sans text-zinc-950 antialiased dark:bg-zinc-900 dark:text-white">
     <main class="container mx-auto mt-8 p-8">
-        <header class="flex items-start justify-between gap-6">
-            <div>
+        <header class="flex items-start justify-between gap-x-6 max-sm:flex-wrap">
+            <div class="max-sm:contents">
                 <a href="{{ route('home') }}" class="text-4xl font-bold tracking-tight text-gray-900 sm:text-6xl dark:text-white">Unserialize</a>
                 {{-- Only the home page's tagline is its H1; every other page puts its own title in the H1. --}}
                 @if(Route::is('home'))
-                    <h1 class="mt-6 text-lg leading-8 text-gray-600 dark:text-gray-300">
+                    <h1 class="mt-6 max-sm:order-last max-sm:basis-full text-lg leading-8 text-gray-600 dark:text-gray-300">
                         Unserialize PHP data online and convert it to clean, readable JSON.
                     </h1>
                 @else
-                    <p class="mt-6 text-lg leading-8 text-gray-600 dark:text-gray-300">
+                    <p class="mt-6 max-sm:order-last max-sm:basis-full text-lg leading-8 text-gray-600 dark:text-gray-300">
                         Unserialize PHP data online and convert it to clean, readable JSON.
                     </p>
                 @endif
