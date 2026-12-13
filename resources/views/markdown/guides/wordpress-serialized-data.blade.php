@@ -2,6 +2,8 @@
 
 > Where WordPress stores serialized PHP, how to read it as a PHP array or as JSON, and how to change it without breaking it.
 
+Last updated December 12, 2026.
+
 WordPress stores many settings as serialized PHP: plugin options, widget settings, theme modifications and a lot of post meta. The values look like `a:3:{s:10:"show_title";b:1;…}` in the database.
 
 ## Where WordPress stores serialized data
@@ -78,3 +80,21 @@ If you need a serialized string for a fixture or a migration, generate it with P
 Every string in a serialized value carries its length in bytes. In `s:19:"https://example.com";` the 19 must match the text exactly. A SQL `REPLACE()` that turns the URL into `https://staging.example.com` changes the text to 27 bytes but leaves the 19, and PHP can no longer read the whole value. WordPress then treats the option as missing and the plugin falls back to its defaults.
 
 Read [how to fix a broken serialized string]({{ route('guides.broken-serialized-string') }}) to find and repair a value that is already damaged.
+
+## Frequently asked questions
+
+### Why did my plugin's settings go back to their defaults?
+
+The serialized option can no longer be read, usually because a string length stopped matching its text after a search and replace. WordPress treats an option it cannot read as missing, so the plugin uses its defaults. [Find and fix the broken value]({{ route('guides.broken-serialized-string') }}).
+
+### Can I edit a serialized value in phpMyAdmin?
+
+Only if you also correct the length of every string you change, counted in bytes. Changing the value through `update_option()` or `wp option patch` counts the lengths for you and is the safer choice.
+
+### Is it safe to unserialize a value I copied from the database?
+
+Inside WordPress, use `maybe_unserialize()` or the functions that read options and meta. Outside it, call `unserialize()` with `allowed_classes` set to `false`, so the value cannot create an object.
+
+## Try it in the converter
+
+Paste a serialized value into the [converter]({{ route('home') }}) and read it as clean JSON. Nothing you paste is stored.

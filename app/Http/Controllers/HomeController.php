@@ -37,7 +37,7 @@ class HomeController extends Controller
     /**
      * The X profile that identifies the converter's author.
      */
-    private const string AUTHOR_X_URL = 'https://x.com/Roel7nxju0';
+    private const string AUTHOR_X_URL = 'https://x.com/roelmagdaleno';
 
     /**
      * Render the converter page and publish its structured data alongside the

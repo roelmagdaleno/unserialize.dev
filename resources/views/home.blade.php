@@ -64,7 +64,7 @@ echo json_encode($value, JSON_PRETTY_PRINT);</pre>
             <p class="mt-3 leading-7">PHP's <a class="text-blue-900 underline dark:text-blue-300" href="https://www.php.net/manual/en/function.serialize.php"><code>serialize()</code> function</a> represents a value using compact type markers plus length or item-count information. For example, <code>s:5:&quot;hello&quot;;</code> is a five-byte string and <code>i:42;</code> is an integer.</p>
 
             <div class="mt-6 overflow-x-auto">
-                <table class="w-full border-collapse text-left text-sm">
+                <table class="w-full border-collapse text-left text-sm whitespace-nowrap">
                     <caption class="sr-only">How supported PHP values map from serialized data to JSON</caption>
                     <thead>
                         <tr class="border-b border-zinc-300 dark:border-zinc-700">
@@ -88,7 +88,7 @@ echo json_encode($value, JSON_PRETTY_PRINT);</pre>
             </div>
 
             <h3 class="mt-8 text-lg font-semibold text-zinc-950 dark:text-white">Example: serialized PHP array to JSON</h3>
-            <div class="mt-4 grid gap-4 md:grid-cols-2">
+            <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
                     <h4 class="font-semibold text-zinc-950 dark:text-white">Serialized PHP</h4>
                     <pre class="mt-2 overflow-x-auto rounded-lg p-4" data-lang="text">a:2:{s:4:"name";s:6:"Chrome";s:6:"active";b:1;}</pre>
@@ -123,7 +123,6 @@ echo json_encode($value, JSON_PRETTY_PRINT);</pre>
             <h2 id="why-unserialize" class="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">Why I built Unserialize</h2>
             <p class="mt-3 leading-7">I kept running into serialized data while working with WordPress. The online tools I used could decode it, but they did not turn the result into clean JSON, so the data was still harder to read than it needed to be.</p>
             <p class="mt-3 leading-7">I built Unserialize with modern web technology to make that everyday task simpler for me—and for other developers who run into the same problem. It turns PHP serialized values into a familiar, readable format without storing the submitted input or result.</p>
-            <p class="mt-3 leading-7">— Roel Magdaleno Ramón (<a class="text-blue-900 underline dark:text-blue-300" href="https://github.com/roelmagdaleno" rel="author">GitHub</a>, <a class="text-blue-900 underline dark:text-blue-300" href="https://x.com/Roel7nxju0">X</a>)</p>
         </section>
 
         <section id="faq" class="scroll-mt-6" aria-labelledby="faq-heading">

@@ -43,6 +43,25 @@ function setBusy(isBusy) {
     field.readOnly = isBusy;
 }
 
+// Fills the converter from a `#serialized=…` link and leaves the conversion to
+// the visitor.
+function fillLinkedExample() {
+    const prefix = '#serialized=';
+
+    if (!location.hash.startsWith(prefix)) {
+        return;
+    }
+
+    try {
+        field.value = decodeURIComponent(location.hash.slice(prefix.length));
+    } catch {
+        return;
+    }
+
+    history.replaceState(null, '', location.pathname + location.search);
+    submitButton.focus();
+}
+
 form.addEventListener('submit', async () => {
     setBusy(true);
 
@@ -80,3 +99,5 @@ form.addEventListener('submit', async () => {
         setBusy(false);
     }
 });
+
+fillLinkedExample();

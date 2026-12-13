@@ -70,6 +70,7 @@ p code, li code, td code {
     line-height: var(--tw-leading, var(--text-sm--line-height));
     color: var(--inline-code-text);
     border-radius: .375rem;
+    overflow-wrap: anywhere;
 }
 
 pre {

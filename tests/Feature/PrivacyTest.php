@@ -35,3 +35,13 @@ it('summarizes privacy beside the converter', function () {
         ->assertSee('262,144 bytes')
         ->assertSee(route('privacy'));
 });
+
+it('discloses the request the footer photo makes to Gravatar', function (array $headers) {
+    $this->get(route('privacy'), $headers)
+        ->assertOk()
+        ->assertSee('photo from Gravatar, a service run by Automattic')
+        ->assertSee('tells Gravatar your IP address');
+})->with([
+    'html' => [[]],
+    'markdown' => [['Accept' => 'text/markdown']],
+]);
