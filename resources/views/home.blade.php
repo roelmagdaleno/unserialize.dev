@@ -88,7 +88,7 @@ echo json_encode($value, JSON_PRETTY_PRINT);</pre>
             </div>
 
             <h3 class="mt-8 text-lg font-semibold text-zinc-950 dark:text-white">Example: serialized PHP array to JSON</h3>
-            <div class="mt-4 grid gap-4 md:grid-cols-2">
+            <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
                     <h4 class="font-semibold text-zinc-950 dark:text-white">Serialized PHP</h4>
                     <pre class="mt-2 overflow-x-auto rounded-lg p-4" data-lang="text">a:2:{s:4:"name";s:6:"Chrome";s:6:"active";b:1;}</pre>
