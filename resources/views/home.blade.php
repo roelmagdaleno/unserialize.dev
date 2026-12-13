@@ -64,7 +64,7 @@ echo json_encode($value, JSON_PRETTY_PRINT);</pre>
             <p class="mt-3 leading-7">PHP's <a class="text-blue-900 underline dark:text-blue-300" href="https://www.php.net/manual/en/function.serialize.php"><code>serialize()</code> function</a> represents a value using compact type markers plus length or item-count information. For example, <code>s:5:&quot;hello&quot;;</code> is a five-byte string and <code>i:42;</code> is an integer.</p>
 
             <div class="mt-6 overflow-x-auto">
-                <table class="w-full border-collapse text-left text-sm">
+                <table class="w-full border-collapse text-left text-sm whitespace-nowrap">
                     <caption class="sr-only">How supported PHP values map from serialized data to JSON</caption>
                     <thead>
                         <tr class="border-b border-zinc-300 dark:border-zinc-700">
